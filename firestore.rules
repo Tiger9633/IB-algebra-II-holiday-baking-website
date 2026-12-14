@@ -1,0 +1,23 @@
+rules_version = '2';
+// Algebra 2 Bingo: the caller's browser owns each game; players only write their own entry.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /games/{code} {
+      allow get: if request.auth != null;
+      allow create: if request.auth != null && request.resource.data.host == request.auth.uid;
+      allow update: if request.auth != null && resource.data.host == request.auth.uid
+                    && request.resource.data.host == request.auth.uid;
+      allow delete: if request.auth != null && resource.data.host == request.auth.uid;
+
+      match /players/{pid} {
+        allow read: if request.auth != null;
+        allow create, update: if request.auth != null && request.auth.uid == pid
+                              && request.resource.data.name is string
+                              && request.resource.data.name.size() <= 20
+                              && exists(/databases/$(database)/documents/games/$(code));
+        allow delete: if request.auth != null && (request.auth.uid == pid
+                      || get(/databases/$(database)/documents/games/$(code)).data.host == request.auth.uid);
+      }
+    }
+  }
+}

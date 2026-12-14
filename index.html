@@ -1,13 +1,883 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Holiday Math Site</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Algebra 2 Bingo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a sheet of graph paper. One centered column on home, card-first on play,
+   big problem + narrow tools rail on the caller screen. Single light theme by choice. */
+:root {
+  color-scheme: light;
+  --paper: #f6f8fc;
+  --grid: #dbe4f3;
+  --sheet: #ffffff;
+  --ink: #17233f;
+  --ink-soft: #55627f;
+  --line: #c5d0e6;
+  --accent: #2747d8;      /* ballpoint blue */
+  --daub: #ff5d7a;        /* bingo marker */
+  --good: #12805c;
+  --warn: #b4540a;
+  --font-display: "Bricolage Grotesque", "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --radius: 14px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body {
+  font-family: var(--font-body);
+  color: var(--ink);
+  background-color: var(--paper);
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 28px 28px;
+  font-size: 17px;
+  line-height: 1.45;
+}
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.1; }
+[hidden] { display: none !important; }
+sup { font-size: .6em; line-height: 0; position: relative; top: -.55em; vertical-align: baseline; margin-left: .04em; font-variant-numeric: normal; }
+
+.topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 14px 24px;
+}
+.brand { font-family: var(--font-display); font-weight: 800; font-size: 20px; text-decoration: none; color: var(--ink); display: flex; align-items: center; gap: 10px; }
+.brand-dot { width: 22px; height: 22px; border-radius: 50%; background: var(--daub); opacity: .85; }
+.topbar-right { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; justify-content: flex-end; }
+
+.btn {
+  border: 2px solid var(--ink); background: var(--sheet); border-radius: 999px;
+  padding: 10px 20px; font-weight: 700; box-shadow: 0 3px 0 var(--ink);
+  transition: transform .08s, box-shadow .08s;
+}
+.btn:hover { transform: translateY(-1px); box-shadow: 0 4px 0 var(--ink); }
+.btn:active { transform: translateY(3px); box-shadow: 0 0 0 var(--ink); }
+.btn.primary { background: var(--accent); color: #fff; }
+.btn.small { padding: 6px 14px; font-size: 15px; box-shadow: 0 2px 0 var(--ink); }
+.btn.ghost { border-color: var(--line); box-shadow: none; color: var(--ink-soft); }
+.btn.ghost:hover { border-color: var(--ink); color: var(--ink); transform: none; }
+.btn:disabled { opacity: .45; cursor: default; transform: none; box-shadow: 0 3px 0 var(--ink); }
+
+/* ---------- Home ---------- */
+.home { max-width: 890px; margin: 0 auto; padding: 34px 21px 55px; display: flex; flex-direction: column; gap: 34px; }
+.home h1 { font-size: clamp(44px, 7vw, 76px); font-weight: 800; letter-spacing: -0.02em; }
+.home h1 span { position: relative; white-space: nowrap; }
+.home h1 span::before {
+  content: ""; position: absolute; inset: -4px -14px; border-radius: 50%;
+  background: var(--daub); opacity: .32; z-index: -1; transform: rotate(-3deg);
+}
+.lede { font-size: 20px; color: var(--ink-soft); max-width: 56ch; margin: 12px 0 0; }
+.choices { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.choice {
+  text-align: left; background: var(--sheet); border: 2px solid var(--ink); border-radius: var(--radius);
+  padding: 24px; box-shadow: 0 5px 0 var(--ink); display: flex; flex-direction: column; gap: 8px;
+  transition: transform .08s, box-shadow .08s;
+}
+.choice:hover { transform: translateY(-2px); box-shadow: 0 7px 0 var(--ink); }
+.choice:active { transform: translateY(5px); box-shadow: 0 0 0 var(--ink); }
+.choice strong { font-family: var(--font-display); font-size: 24px; }
+.choice span { color: var(--ink-soft); }
+.choice.play { background: var(--accent); color: #fff; }
+.choice.play span { color: #dfe5ff; }
+.topics { display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { border: 1.5px solid var(--line); background: var(--sheet); border-radius: 999px; padding: 4px 12px; font-size: 14px; color: var(--ink-soft); }
+
+/* ---------- Player ---------- */
+.play { max-width: 780px; margin: 0 auto; padding: 8px 24px 48px; display: flex; flex-direction: column; gap: 16px; }
+.play-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.play-head h2 { font-size: 30px; font-weight: 800; }
+.play-head p { margin: 4px 0 0; color: var(--ink-soft); }
+.code-tag { display: flex; align-items: center; gap: 10px; background: var(--sheet); border: 2px solid var(--ink); border-radius: 12px; padding: 6px 14px; }
+.code-tag small { color: var(--ink-soft); font-size: 13px; line-height: 1.2; }
+.code { font-family: var(--font-display); font-weight: 800; font-size: 28px; letter-spacing: .12em; }
+
+.banner {
+  background: var(--daub); color: #3a0613; border: 2px solid var(--ink); border-radius: var(--radius);
+  padding: 14px 20px; display: flex; align-items: center; gap: 16px; box-shadow: 0 4px 0 var(--ink);
+}
+.banner strong { font-family: var(--font-display); font-size: 34px; font-weight: 800; }
+
+.card { background: var(--sheet); border: 2px solid var(--ink); border-radius: var(--radius); box-shadow: 0 6px 0 var(--ink); overflow: hidden; }
+.letters, .grid { display: grid; grid-template-columns: repeat(5, 1fr); }
+.letters { background: var(--ink); color: #fff; font-family: var(--font-display); font-weight: 800; font-size: 30px; text-align: center; padding: 6px 0; }
+.cell {
+  position: relative; aspect-ratio: 1.25 / 1; min-height: 84px; border: 0; background: transparent;
+  border-right: 1.5px solid var(--line); border-bottom: 1.5px solid var(--line);
+  padding: 8px; display: flex; align-items: center; justify-content: center; text-align: center;
+  font-size: 16.5px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere;
+}
+.cell:nth-child(5n) { border-right: 0; }
+.cell:nth-last-child(-n+5) { border-bottom: 0; }
+.cell:hover { background: #f1f4fb; }
+.cell::before {
+  content: ""; position: absolute; width: min(74%, 96px); aspect-ratio: 1; border-radius: 50%;
+  background: var(--daub); opacity: 0; transform: scale(.4); transition: opacity .12s, transform .16s cubic-bezier(.3,1.6,.5,1);
+}
+.cell > span { position: relative; }
+.cell.marked::before { opacity: .42; transform: scale(1); }
+.cell.win::before { opacity: .8; }
+.cell.free { font-family: var(--font-display); color: var(--accent); font-size: 18px; }
+.play-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; color: var(--ink-soft); font-size: 15px; }
+
+/* ---------- Caller ---------- */
+.host { max-width: 1240px; margin: 0 auto; padding: 8px 24px 48px; display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 24px; align-items: start; }
+.stage { background: var(--sheet); border: 2px solid var(--ink); border-radius: var(--radius); box-shadow: 0 6px 0 var(--ink); padding: 28px 32px; display: flex; flex-direction: column; gap: 20px; min-height: 430px; }
+.stage-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.topic { background: var(--ink); color: #fff; border-radius: 999px; padding: 4px 14px; font-size: 15px; font-weight: 700; }
+.question { font-family: var(--font-display); font-weight: 600; font-size: clamp(30px, 3.6vw, 50px); line-height: 1.18; flex: 1; display: flex; align-items: center; text-wrap: balance; }
+.answer { border-top: 2px dashed var(--line); padding-top: 16px; min-height: 74px; display: flex; align-items: center; gap: 14px; }
+.answer small { color: var(--ink-soft); text-transform: uppercase; letter-spacing: .08em; font-size: 13px; font-weight: 700; }
+.answer b { font-size: 30px; color: var(--good); }
+.answer i { color: var(--ink-soft); font-style: normal; }
+.stage-actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; }
+.stage-actions .spacer { flex: 1; }
+.rail { display: flex; flex-direction: column; gap: 20px; }
+.panel { background: var(--sheet); border: 2px solid var(--ink); border-radius: var(--radius); padding: 18px; display: flex; flex-direction: column; gap: 12px; }
+.panel h3 { font-size: 19px; font-weight: 800; }
+.panel p { margin: 0; color: var(--ink-soft); font-size: 15px; }
+.check-row { display: flex; gap: 8px; }
+.check-row input { flex: 1; min-width: 0; border: 2px solid var(--ink); border-radius: 10px; padding: 8px 12px; font-family: var(--font-display); font-weight: 800; font-size: 22px; letter-spacing: .14em; text-transform: uppercase; }
+.check-row input.name { font-family: var(--font-body); font-weight: 400; font-size: 17px; letter-spacing: 0; text-transform: none; }
+.board { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.board li { display: flex; align-items: center; gap: 10px; border: 1.5px solid var(--line); border-radius: 10px; padding: 6px 12px; }
+.board li.lead { border-color: var(--ink); background: #fff3c9; }
+.board .rank { font-family: var(--font-display); font-weight: 800; width: 22px; color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.board .who { flex: 1; min-width: 0; font-weight: 700; overflow-wrap: anywhere; }
+.board .who small { display: block; font-weight: 400; color: var(--ink-soft); font-size: 13px; }
+.board .pts { font-family: var(--font-display); font-weight: 800; font-size: 22px; font-variant-numeric: tabular-nums; }
+.board .pts small { font-family: var(--font-body); font-weight: 400; font-size: 13px; color: var(--ink-soft); }
+.rail-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.champ { display: flex; flex-direction: column; gap: 6px; }
+.champ small { font-family: var(--font-body); font-size: 16px; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--ink-soft); }
+.champ span { position: relative; align-self: flex-start; z-index: 0; font-size: clamp(44px, 6vw, 84px); font-weight: 800; }
+.champ span::before { content: ""; position: absolute; inset: -4px -18px; border-radius: 50%; background: var(--daub); opacity: .32; z-index: -1; transform: rotate(-2deg); }
+.verdict { font-weight: 700; padding: 8px 12px; border-radius: 10px; }
+.verdict.yes { background: #dff5ea; color: var(--good); }
+.verdict.no { background: #fdeedd; color: var(--warn); }
+.mini { display: grid; grid-template-columns: repeat(5, 1fr); gap: 3px; }
+.mini div { border: 1.5px solid var(--line); border-radius: 6px; font-size: 10.5px; line-height: 1.15; padding: 3px; min-height: 44px; display: flex; align-items: center; justify-content: center; text-align: center; overflow-wrap: anywhere; color: var(--ink-soft); }
+.mini div.hit { background: #ffd3dc; border-color: var(--daub); color: var(--ink); font-weight: 700; }
+.mini div.line { background: var(--daub); color: #3a0613; }
+.called { display: flex; flex-wrap: wrap; gap: 6px; max-height: 300px; overflow-y: auto; }
+.called .chip { color: var(--ink); font-weight: 700; }
+.called .chip.pending { border-style: dashed; color: var(--ink-soft); font-weight: 400; }
+
+.play { max-width: 1180px; }
+.join { background: var(--sheet); border: 2px solid var(--ink); border-radius: var(--radius); box-shadow: 0 6px 0 var(--ink); padding: 28px; display: flex; flex-direction: column; gap: 12px; max-width: 640px; margin: 24px auto 0; width: 100%; }
+.join h2 { font-size: 30px; font-weight: 800; }
+.join p { margin: 0; color: var(--ink-soft); }
+.join-row { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; }
+.join-row label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; color: var(--ink-soft); flex: 1 1 150px; }
+.join-row input { border: 2px solid var(--ink); border-radius: 10px; padding: 9px 12px; font-size: 19px; min-width: 0; width: 100%; }
+#joinCode { font-family: var(--font-display); font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+.err { margin: 0; color: var(--warn) !important; font-weight: 700; }
+.seat { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 24px; align-items: start; }
+.seat-main, .seat-side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.banner.no { background: #fdeedd; color: var(--warn); }
+.banner strong { white-space: nowrap; }
+.banner.no strong { font-size: 22px; }
+.now small, .joinstrip small { color: var(--ink-soft); text-transform: uppercase; letter-spacing: .08em; font-size: 13px; font-weight: 700; }
+.now-q { font-family: var(--font-display); font-weight: 600; font-size: 24px; line-height: 1.2; }
+.now-a { color: var(--ink-soft); font-size: 15px; }
+.now-a b { color: var(--good); font-size: 20px; }
+.joinstrip { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; background: var(--paper); border: 1.5px solid var(--line); border-radius: 12px; padding: 8px 16px; font-size: 18px; }
+.joinstrip .code { font-size: 34px; color: var(--accent); }
+.joinstrip .count { margin-left: auto; color: var(--ink-soft); font-size: 16px; }
+
+@media (max-width: 900px) {
+  .seat { grid-template-columns: 1fr; }
+  .host { grid-template-columns: 1fr; }
+  .choices { grid-template-columns: 1fr; }
+  .cell { font-size: 13px; min-height: 64px; padding: 4px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
 </head>
 <body>
-    <h1>Holiday Math Site!</h1>
-    <h2></h2>
-</body>
+
+<header class="topbar">
+  <a class="brand" id="homeLink" href="./"><span class="brand-dot"></span>Algebra 2 Bingo</a>
+  <div class="topbar-right" id="topbarRight"></div>
+</header>
+
+<!-- Home -->
+<main class="home" id="viewHome">
+  <div class="hero">
+    <div>
+      <h1>Algebra 2 <span>Bingo</span></h1>
+      <p class="lede">Everything we learned in Ms. Yan's class up until now. Hope you have fun!</p>
+    </div>
+  </div>
+  <div class="choices">
+    <button class="choice play" id="goPlay" type="button">
+      <strong>Get my bingo card</strong>
+      <span>For players. Join with the code on the board.</span>
+    </button>
+    <button class="choice" id="goHost" type="button">
+      <strong>I'm the caller</strong>
+      <span>For the presenter.</span>
+    </button>
+  </div>
+</main>
+
+<!-- Player -->
+<main class="play" id="viewPlay" hidden>
+  <form class="join" id="joinBox">
+    <h2>Join the game</h2>
+    <p>Type the code from the board and your first name. You get one pick per problem, so choose carefully.</p>
+    <div class="join-row">
+      <label for="joinCode">Game code<input id="joinCode" maxlength="4" autocomplete="off" spellcheck="false" placeholder="CODE"></label>
+      <label for="joinName">Your name<input id="joinName" maxlength="20" autocomplete="off" placeholder="First name"></label>
+      <button class="btn primary" type="submit">Join</button>
+    </div>
+    <p class="err" id="joinErr" hidden></p>
+  </form>
+  <div class="seat" id="seatBox" hidden>
+    <div class="seat-main">
+      <div class="banner" id="playBanner" hidden></div>
+      <div class="card">
+        <div class="letters" aria-hidden="true"><div>B</div><div>I</div><div>N</div><div>G</div><div>O</div></div>
+        <div class="grid" id="grid"></div>
+      </div>
+      <div class="play-foot">
+        <span id="markCount"></span>
+        <span style="display:flex;gap:10px;align-items:center">
+          <button class="btn small ghost" id="leaveBtn" type="button">Leave game</button>
+          <button class="btn primary" id="bingoBtn" type="button">Call bingo</button>
+        </span>
+      </div>
+    </div>
+    <aside class="seat-side">
+      <div class="panel now" id="nowBox"></div>
+      <div class="panel">
+        <h3>Scoreboard</h3>
+        <p id="sRound"></p>
+        <ol class="board" id="sBoard"></ol>
+      </div>
+    </aside>
+  </div>
+</main>
+
+<!-- Caller -->
+<main class="host" id="viewHost" hidden>
+  <section class="stage">
+    <div class="joinstrip" id="joinStrip" hidden>
+      <span><small>Join at</small> <b id="joinHost"></b></span>
+      <span><small>Code</small> <span class="code" id="hostCode"></span></span>
+      <span class="count" id="playerCount"></span>
+    </div>
+    <div class="stage-top">
+      <span class="topic" id="qTopic">Ready</span>
+      <span id="qCount"></span>
+    </div>
+    <div class="question" id="qText"></div>
+    <div class="answer" id="qAnswer"></div>
+    <div class="stage-actions">
+      <button class="btn" id="revealBtn" type="button">Show answer</button>
+      <button class="btn primary" id="nextBtn" type="button">Start a game</button>
+      <span class="spacer"></span>
+      <button class="btn small ghost" id="resetBtn" type="button">End this game</button>
+    </div>
+    <p class="err" id="hostErr" hidden></p>
+  </section>
+  <aside class="rail">
+    <div class="panel">
+      <h3>Scoreboard</h3>
+      <p id="roundLine"></p>
+      <ol class="board" id="board"></ol>
+      <div class="rail-actions">
+        <button class="btn small" id="nextRoundBtn" type="button">Start next round</button>
+        <button class="btn small" id="crownBtn" type="button">Crown the champion</button>
+      </div>
+    </div>
+    <div class="panel">
+      <h3>Players</h3>
+      <div class="called" id="names"></div>
+    </div>
+    <div class="panel">
+      <h3>Answers called so far</h3>
+      <div class="called" id="called"></div>
+    </div>
+  </aside>
+</main>
+
+<script type="module">
+/* ---------- Question bank: t = topic, q = problem shown by the caller, a = square on the card ---------- */
+const BANK = [
+  { t: "Data cycle", q: "On a scatterplot, what do we call the line that best models the data?", a: "Line of best fit" },
+  { t: "Data cycle", q: "A variable like <em>eye color</em> or <em>favorite class</em> is what type of variable?", a: "Categorical" },
+  { t: "Class trivia", q: "In the data cycle unit, we explored how to weigh which animal?", a: "Alligator" },
+
+  { t: "Parent functions", q: "Which parent function has a V-shaped graph?", a: "y = |x|" },
+  { t: "Parent functions", q: "Which parent function has a parabola for a graph?", a: "y = x<sup>2</sup>" },
+  { t: "Parent functions", q: "What is the domain of y = √x ?", a: "x ≥ 0" },
+  { t: "Parent functions", q: "What is the range of y = |x| + 3 ?", a: "y ≥ 3" },
+
+  { t: "Transformations", q: "y = (x − 4)<sup>2</sup> moves the parent graph which way, and how far?", a: "Right 4" },
+  { t: "Transformations", q: "y = |x| − 6 moves the parent graph which way, and how far?", a: "Down 6" },
+  { t: "Transformations", q: "What does the negative do in y = −x<sup>2</sup> ?", a: "Reflects over the x-axis" },
+  { t: "Transformations", q: "What is the vertex of y = |x + 2| + 5 ?", a: "(−2, 5)" },
+
+  { t: "Piecewise functions", q: "f(x) = x + 1 when x &lt; 2, and f(x) = 3x when x ≥ 2. Find f(4).", a: "12" },
+  { t: "Piecewise functions", q: "f(x) = x<sup>2</sup> when x ≤ 0, and f(x) = 2x − 7 when x &gt; 0. Find f(−3).", a: "9" },
+
+  { t: "Absolute value equations", q: "Solve |x − 3| = 5", a: "x = 8 or x = −2" },
+  { t: "Absolute value equations", q: "Solve |2x| = 14", a: "x = 7 or x = −7" },
+  { t: "Absolute value equations", q: "Solve |x + 4| = −2", a: "No solution" },
+
+  { t: "Absolute value inequalities", q: "Solve |x| &lt; 4", a: "−4 < x < 4" },
+  { t: "Absolute value inequalities", q: "Solve |x − 1| ≥ 3", a: "x ≤ −2 or x ≥ 4" },
+  { t: "Absolute value inequalities", q: "Solve |x + 2| ≤ 6", a: "−8 ≤ x ≤ 4" },
+
+  { t: "Polynomials", q: "Add: (3x<sup>2</sup> + 2x) + (x<sup>2</sup> − 5x)", a: "4x<sup>2</sup> − 3x" },
+  { t: "Polynomials", q: "Subtract: (5x − 2) − (2x + 7)", a: "3x − 9" },
+  { t: "Polynomials", q: "Multiply: (x + 3)(x − 5)", a: "x<sup>2</sup> − 2x − 15" },
+  { t: "Polynomials", q: "What is the degree of 4x<sup>5</sup> − x + 9 ?", a: "5" },
+
+  { t: "Factoring", q: "Factor out the GCF: 6x<sup>2</sup> + 9x", a: "3x(2x + 3)" },
+  { t: "Factoring", q: "Factor: x<sup>2</sup> − 49", a: "(x + 7)(x − 7)" },
+  { t: "Factoring", q: "Factor: x<sup>2</sup> + 7x + 12", a: "(x + 3)(x + 4)" },
+  { t: "Factoring", q: "Factor: m<sup>2</sup> − 6m − 55", a: "(m − 11)(m + 5)" },
+  { t: "Factoring", q: "Factor: 2x<sup>2</sup> + 7x + 3", a: "(2x + 1)(x + 3)" },
+  { t: "Factoring", q: "Factor: x<sup>2</sup> − 10x + 25", a: "(x − 5)<sup>2</sup>" },
+  { t: "Factoring", q: "Factor the sum of cubes: x<sup>3</sup> + 8", a: "(x + 2)(x<sup>2</sup> − 2x + 4)" },
+  { t: "Factoring", q: "Factor the difference of cubes: x<sup>3</sup> − 27", a: "(x − 3)(x<sup>2</sup> + 3x + 9)" },
+  { t: "Factoring", q: "Factor by grouping: x<sup>3</sup> + 3x<sup>2</sup> + 2x + 6", a: "(x<sup>2</sup> + 2)(x + 3)" },
+
+  { t: "Long division", q: "Divide: (x<sup>2</sup> + 5x + 6) ÷ (x + 2)", a: "x + 3" },
+  { t: "Long division", q: "Divide (x<sup>2</sup> + 1) by (x − 1). What is the remainder?", a: "Remainder 2" },
+  { t: "Class trivia", q: "In long division, what do Dad, Mom, Sister and Brother stand for?", a: "Divide, Multiply, Subtract, Bring down" },
+
+  { t: "Radicals", q: "Simplify: √50", a: "5√2" },
+  { t: "Radicals", q: "Simplify: √72", a: "6√2" },
+  { t: "Radicals", q: "Simplify the cube root: ∛54", a: "3∛2" },
+  { t: "Radicals", q: "Add: 3√5 + 4√5", a: "7√5" },
+  { t: "Radicals", q: "Simplify first, then add: √12 + √27", a: "5√3" },
+  { t: "Radicals", q: "Multiply and simplify: √3 · √6", a: "3√2" },
+  { t: "Rationalizing", q: "Rationalize the denominator: 1 / √3", a: "√3 / 3" },
+  { t: "Rationalizing", q: "Rationalize the denominator: 2 / (3 − √5)", a: "(3 + √5) / 2" },
+
+  { t: "Rational exponents", q: "Write x<sup>1/2</sup> as a radical.", a: "√x" },
+  { t: "Rational exponents", q: "Evaluate: 8<sup>2/3</sup>", a: "4" },
+  { t: "Rational exponents", q: "Evaluate: 16<sup>3/4</sup>", a: "8" },
+  { t: "Rational exponents", q: "Write ∛(x<sup>2</sup>) with a rational exponent.", a: "x<sup>2/3</sup>" },
+
+  { t: "Complex numbers", q: "Simplify: √(−25)", a: "5i" },
+  { t: "Complex numbers", q: "Simplify: √(−18)", a: "3i√2" },
+  { t: "Complex numbers", q: "What is i<sup>2</sup> ?", a: "−1" },
+  { t: "Complex numbers", q: "What is i<sup>4</sup> ?", a: "1" },
+  { t: "Complex numbers", q: "Add: (3 + 2i) + (1 − 5i)", a: "4 − 3i" },
+  { t: "Complex numbers", q: "Multiply: (3 + i)(3 − i)", a: "10" },
+
+
+  { t: "Class trivia", q: "Which website do we graph on for class activities?", a: "Desmos" },
+  { t: "Class trivia", q: "Which website gives us most of our online homework?", a: "DeltaMath" }
+];
+const esc = s => s.replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/&lt;(\/?)sup&gt;/g, "<$1sup>");
+const ansHTML = i => esc(BANK[i].a);
+
+/* ---------- Shared helpers ---------- */
+const FREE = -1, POINTS = [3, 2, 1], PLACES = ["1st", "2nd", "3rd"];
+function shuffled(n, rand) {
+  const arr = Array.from({ length: n }, (_, i) => i);
+  for (let i = n - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+  return arr;
+}
+const LINES = (() => {
+  const L = [];
+  for (let r = 0; r < 5; r++) L.push([0, 1, 2, 3, 4].map(c => r * 5 + c));
+  for (let c = 0; c < 5; c++) L.push([0, 1, 2, 3, 4].map(r => r * 5 + c));
+  L.push([0, 6, 12, 18, 24], [4, 8, 12, 16, 20]);
+  return L;
+})();
+function winningSquares(has) {
+  const out = new Set();
+  LINES.forEach(line => { if (line.every(has)) line.forEach(i => out.add(i)); });
+  return out;
+}
+const store = {
+  get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } },
+  set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+};
+const $ = id => document.getElementById(id);
+const safe = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+const plural = (n, word) => `${n} ${word}${n === 1 ? "" : "s"}`;
+function showErr(id, msg) { $(id).textContent = msg || ""; $(id).hidden = !msg; }
+/* A button that needs a second click, in place of a confirm dialog */
+function armTwice(btn, label, armedLabel, action) {
+  let timer = null;
+  btn.addEventListener("click", () => {
+    if (timer) { clearTimeout(timer); timer = null; btn.textContent = label; action(); return; }
+    btn.textContent = armedLabel;
+    timer = setTimeout(() => { timer = null; btn.textContent = label; }, 3000);
+  });
+}
+function boardHTML(scores, me) {
+  if (!scores.length) return '<li><span class="who"><small>No points yet. The first three bingos each round score 3, 2 and 1.</small></span></li>';
+  const top = scores[0].pts;
+  return scores.map((r, n) => `<li class="${r.pts === top ? "lead" : ""}"><span class="rank">${n + 1}</span><span class="who">${safe(r.name)}${r.name === me ? " (you)" : ""}<small>${r.pts === top ? "Leader · " : ""}${plural(r.wins, "first-place win")}</small></span><span class="pts">${r.pts} <small>pts</small></span></li>`).join("");
+}
+function champHTML(scores) {
+  const champs = scores.filter(r => r.pts === scores[0].pts);
+  return { label: champs.length > 1 ? "Tied champions" : "Champion", names: champs.map(r => safe(r.name)).join(" & "), pts: scores[0].pts };
+}
+const roundHTML = s => s.winners.length ? "This round: " + s.winners.map((w, n) => `${PLACES[n]} ${safe(w)}`).join(", ") + "." : "No bingo yet this round.";
+
+/* ---------- Firebase setup ----------
+   Paste the config from Firebase (Project settings > Your apps > Web app) here. */
+const FIREBASE_CONFIG = {
+  apiKey: "AIzaSyDTVYlVXBk7k7-KcwLLZUpofE9TH-ATONw",
+  authDomain: "math-holiday-project.firebaseapp.com",
+  projectId: "math-holiday-project",
+  storageBucket: "math-holiday-project.firebasestorage.app",
+  messagingSenderId: "9027663989",
+  appId: "1:9027663989:web:29aa24953a2ab467f6a03c"
+};
+import { initializeApp } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-app.js";
+import { initializeAuth, browserLocalPersistence, signInAnonymously, onAuthStateChanged, connectAuthEmulator } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-auth.js";
+import { getFirestore, connectFirestoreEmulator, doc, collection, getDoc, getDocs, setDoc, deleteDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/13.5.0/firebase-firestore.js";
+
+/* On this computer (localhost) the page talks to the Firebase emulator instead of the real project.
+   ?as=name gives a tab its own identity, so one browser can test several players. */
+const LOCAL = ["localhost", "127.0.0.1"].includes(location.hostname);
+const TEST_AS = LOCAL ? new URLSearchParams(location.search).get("as") : null;
+const SETUP_MISSING = !LOCAL && FIREBASE_CONFIG.apiKey.startsWith("PASTE");
+const fbApp = initializeApp(LOCAL ? { apiKey: "demo-key", projectId: "demo-bingo" } : FIREBASE_CONFIG, TEST_AS ? "test-" + TEST_AS : "[DEFAULT]");
+const auth = initializeAuth(fbApp, { persistence: browserLocalPersistence });
+const db = getFirestore(fbApp);
+if (LOCAL) {
+  connectAuthEmulator(auth, `http://${location.hostname}:9099`, { disableWarnings: true });
+  connectFirestoreEmulator(db, location.hostname, 8080);
+}
+
+/* ---------- Game rules (these used to run on the server) ---------- */
+const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+const MAX_PLAYERS = 80;
+const GAME_LIFETIME_MS = 12 * 60 * 60 * 1000;
+function randInt(n) { const b = new Uint32Array(1); crypto.getRandomValues(b); return b[0] % n; }
+const randCode = () => Array.from({ length: 4 }, () => CODE_CHARS[randInt(CODE_CHARS.length)]).join("");
+function randOrder(n) {
+  const a = Array.from({ length: n }, (_, i) => i);
+  for (let i = n - 1; i > 0; i--) { const j = randInt(i + 1); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+/* A player's card comes from the game code, the round and their id, so the caller can rebuild it to check a bingo. */
+function seeded(text) {
+  let h = 1779033703 ^ text.length;
+  for (let i = 0; i < text.length; i++) { h = Math.imul(h ^ text.charCodeAt(i), 3432918353); h = (h << 13) | (h >>> 19); }
+  let s = h >>> 0;
+  return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+function cardFor(code, round, pid, bank) {
+  const card = shuffled(bank, seeded(`${code}|${round}|${pid}`)).slice(0, 24);
+  card.splice(12, 0, FREE);
+  return card;
+}
+function failWith(status, msg) { const e = new Error(msg); e.status = status; return e; }
+const offline = () => failWith(0, "Can't reach the game. Check your internet and try again.");
+const ENDED = "That game doesn't exist or has ended. Check the code.";
+const expired = g => !g || Date.now() - (g.created || 0) > GAME_LIFETIME_MS;
+
+let me = null;
+const ready = new Promise(res => {
+  const off = onAuthStateChanged(auth, async u => {
+    if (u) { me = u.uid; off(); res(); return; }
+    try { await signInAnonymously(auth); } catch (e) { console.error(e); }
+  });
+});
+async function signedIn() {
+  if (SETUP_MISSING) throw failWith(0, "The game isn't connected to Firebase yet. Paste the Firebase config into the page.");
+  await Promise.race([ready, new Promise((_, rej) => setTimeout(() => rej(offline()), 10000))]);
+  return me;
+}
+const gameRef = code => doc(db, "games", code);
+const playerRef = (code, pid) => doc(db, "games", code, "players", pid);
+
+/* Live copies of the game, kept current by Firestore. */
+let onChange = () => {};
+const watch = { code: null, g: undefined, off: null, first: null };
+function watchGame(code) {
+  if (watch.code === code) return watch.first;
+  if (watch.off) watch.off();
+  watch.code = code; watch.g = undefined;
+  watch.first = new Promise((res, rej) => {
+    watch.off = onSnapshot(gameRef(code), snap => {
+      watch.g = snap.exists() ? snap.data() : null;
+      res(); onChange();
+    }, err => { console.error(err); rej(offline()); });
+  });
+  return watch.first;
+}
+function unwatchAll() {
+  if (watch.off) watch.off();
+  Object.assign(watch, { code: null, g: undefined, off: null, first: null });
+  if (host.offPlayers) host.offPlayers();
+  Object.assign(host, { code: null, g: null, players: [], offPlayers: null });
+}
+
+function viewOf(g, pid, asHost) {
+  const scores = Object.entries(g.scores || {}).map(([, r]) => r)
+    .sort((a, b) => b.pts - a.pts || b.wins - a.wins || a.name.localeCompare(b.name));
+  const v = {
+    code: g.code, round: g.round, pos: g.pos, total: g.bank, shown: g.shown,
+    cur: g.pos > 0 ? g.order[g.pos - 1] : null,
+    winners: g.winners.map(w => w.name), scores, players: g.count || 0, final: g.final
+  };
+  if (asHost) { v.called = g.order.slice(0, g.pos); v.names = host.players.map(p => p.name); v.players = host.players.length; }
+  else v.you = { card: cardFor(g.code, g.round, pid, g.bank), place: g.winners.findIndex(w => w.pid === pid) };
+  return v;
+}
+
+/* ---------- Caller side: the caller's browser is the only one that changes the game ---------- */
+const host = { code: null, g: null, players: [], offPlayers: null, chain: Promise.resolve(), seen: new Set() };
+function hostWrite(change) {
+  // one change at a time, each working on the newest copy of the game
+  host.chain = host.chain.then(async () => {
+    if (!host.g) return;
+    const g = structuredClone(host.g);
+    if (change(g) === false) return;
+    host.g = g; onChange();
+    await setDoc(gameRef(g.code), g);
+  }).catch(e => { console.error(e); });
+  return host.chain;
+}
+function checkClaim(g, p) {
+  const c = p.claim, results = g.results || (g.results = {});
+  const answer = r => { results[p.id] = { id: c.id, ...r }; };
+  if (c.round !== g.round) return answer({ ok: false, error: "That bingo was for an earlier round." });
+  const already = g.winners.findIndex(w => w.pid === p.id);
+  if (already >= 0) return answer({ ok: true, place: already });
+  if (g.winners.length >= POINTS.length) return answer({ ok: false, error: "This round already has three winners. Wait for the next round." });
+  const marks = new Set((Array.isArray(c.marks) ? c.marks : []).map(Number).filter(i => Number.isInteger(i) && i >= 0 && i < 25));
+  marks.add(12);
+  const card = cardFor(g.code, g.round, p.id, g.bank), called = new Set(g.order.slice(0, g.pos));
+  const good = i => marks.has(i) && (card[i] === FREE || called.has(card[i]));
+  if (!LINES.some(line => line.every(good))) return answer({ ok: false, error: "Not a bingo yet. At least one square in your line hasn't been called. Check your work." });
+  const place = g.winners.length;
+  g.winners.push({ pid: p.id, name: p.name });
+  const row = g.scores[p.id] || (g.scores[p.id] = { name: p.name, pts: 0, wins: 0 });
+  row.pts += POINTS[place]; if (place === 0) row.wins++;
+  answer({ ok: true, place });
+}
+async function hostAttach(code) {
+  if (host.code === code && host.g) return;
+  unwatchAll();
+  await watchGame(code);
+  const g = watch.g;
+  if (!g || expired(g)) throw failWith(404, ENDED);
+  if (g.host !== me) throw failWith(403, "This isn't your game to run.");
+  host.code = code; host.g = g; host.seen = new Set();
+  host.offPlayers = onSnapshot(collection(db, "games", code, "players"), snap => {
+    host.players = snap.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.joined || 0) - (b.joined || 0));
+    if ((host.g && host.g.count) !== host.players.length) hostWrite(g => { if (g.count === host.players.length) return false; g.count = host.players.length; });
+    host.players.forEach(p => {
+      if (!p.claim || !p.claim.id || host.seen.has(p.claim.id)) return;
+      host.seen.add(p.claim.id);
+      hostWrite(g => { if (g.results && g.results[p.id] && g.results[p.id].id === p.claim.id) return false; checkClaim(g, p); });
+    });
+    onChange();
+  }, err => console.error(err));
+}
+
+const Net = {
+  set onChange(fn) { onChange = fn; },
+  async create() {
+    const uid = await signedIn();
+    for (let i = 0; i < 8; i++) {
+      const code = randCode();
+      let snap;
+      try { snap = await getDoc(gameRef(code)); } catch (e) { throw offline(); }
+      if (snap.exists()) continue;
+      const g = { code, host: uid, created: Date.now(), bank: BANK.length, order: randOrder(BANK.length), pos: 0, shown: false,
+        round: 1, winners: [], scores: {}, results: {}, count: 0, final: false };
+      try { await setDoc(gameRef(code), g); } catch (e) { console.error(e); throw failWith(0, "Could not start a game. Try again."); }
+      return { code };
+    }
+    throw failWith(0, "Could not start a game. Try again.");
+  },
+  async hostState(code) {
+    await signedIn();
+    await hostAttach(code);
+    if (!host.g || expired(host.g)) throw failWith(404, ENDED);
+    return viewOf(host.g, null, true);
+  },
+  async host(code, what) {
+    await signedIn();
+    await hostAttach(code);
+    if (what === "end") {
+      const players = host.players.slice();
+      unwatchAll();
+      await Promise.all(players.map(p => deleteDoc(playerRef(code, p.id)).catch(() => {})));
+      await deleteDoc(gameRef(code)).catch(() => {});
+      return { ended: true };
+    }
+    await hostWrite(g => {
+      if (what === "next") { if (g.pos >= g.bank) return false; g.pos++; g.shown = false; }
+      else if (what === "reveal") g.shown = !g.shown;
+      else if (what === "final") g.final = !g.final;
+      else if (what === "round") { g.order = randOrder(g.bank); g.pos = 0; g.shown = false; g.round++; g.winners = []; g.results = {}; g.final = false; }
+      else return false;
+    });
+    return viewOf(host.g, null, true);
+  },
+
+  /* ---------- Player side ---------- */
+  async join(code, rawName) {
+    const uid = await signedIn();
+    const name = String(rawName || "").trim().replace(/\s+/g, " ").slice(0, 20);
+    if (!name) throw failWith(400, "Type your name to join.");
+    if (!/^[A-Z2-9]{4}$/.test(code)) throw failWith(400, "That game code doesn't look right. It has 4 letters or numbers.");
+    let gs, ps;
+    try { gs = await getDoc(gameRef(code)); } catch (e) { throw offline(); }
+    const g = gs.exists() ? gs.data() : null;
+    if (expired(g)) throw failWith(404, ENDED);
+    try { ps = await getDocs(collection(db, "games", code, "players")); } catch (e) { throw offline(); }
+    const others = ps.docs.filter(d => d.id !== uid).map(d => d.data());
+    if (others.length >= MAX_PLAYERS) throw failWith(403, "This game is full.");
+    if (others.some(p => String(p.name).toLowerCase() === name.toLowerCase())) throw failWith(409, "Someone already joined with that name. Add your last initial.");
+    try { await setDoc(playerRef(code, uid), { name, joined: Date.now() }); } catch (e) { console.error(e); throw offline(); }
+    await watchGame(code);
+    if (!watch.g) throw failWith(404, ENDED);
+    return { pid: uid, state: { ...viewOf(watch.g, uid, false), you: { name, ...viewOf(watch.g, uid, false).you } } };
+  },
+  async playerState(seat) {
+    const uid = await signedIn();
+    if (seat.pid !== uid) throw failWith(404, "You're not in this game. Join again.");
+    await watchGame(seat.code);
+    if (expired(watch.g)) throw failWith(404, ENDED);
+    const v = viewOf(watch.g, uid, false);
+    v.you.name = seat.name;
+    return v;
+  },
+  async bingo(seat) {
+    const uid = await signedIn();
+    const id = `${uid}-${Date.now()}`;
+    try {
+      await setDoc(playerRef(seat.code, uid), { name: seat.name, joined: seat.joined || Date.now(), claim: { id, round: watch.g ? watch.g.round : seat.round, marks: seat.marks } });
+    } catch (e) { throw offline(); }
+    // the caller's screen checks the card and writes back the result
+    const deadline = Date.now() + 12000;
+    while (Date.now() < deadline) {
+      const r = watch.g && watch.g.results && watch.g.results[uid];
+      if (r && r.id === id) return r;
+      await new Promise(res => setTimeout(res, 250));
+    }
+    throw failWith(0, "The caller's screen didn't answer. Make sure the caller page is open, then try again.");
+  },
+  async leave(seat) {
+    unwatchAll();
+    try { await signedIn(); await deleteDoc(playerRef(seat.code, seat.pid)); } catch (e) {}
+  }
+};
+if (LOCAL) window.__net = Net;
+
+/* ---------- Player ---------- */
+const KEY = s => `alg2bingo.${s}.v3` + (TEST_AS ? "." + TEST_AS : "");
+let seat = store.get(KEY("seat"));   // { code, pid, round, pos, marks }
+if (seat && !seat.name) seat = null;
+let ps = null, flash = null, lastGrid = "";
+const saveSeat = () => store.set(KEY("seat"), seat);
+const STALE = "This game was started before the site was updated. Ask the caller to start a new game, then join with the new code.";
+function takeState(s) {
+  if (s.total !== BANK.length) { seat = null; ps = null; saveSeat(); showErr("joinErr", STALE); renderPlay(); return; }
+  if (seat.pos !== s.pos) { seat.pos = s.pos; flash = null; }
+  if (seat.round !== s.round) { flash = { no: false, strong: "New round", text: `Round ${s.round} has started. Here is your new card.` }; seat.round = s.round; seat.marks = [12]; }
+  ps = s; saveSeat(); renderPlay();
+}
+async function refreshPlayer() {
+  if (!seat) return;
+  try { takeState(await Net.playerState(seat)); }
+  catch (e) {
+    if (e.status === 404) { seat = null; ps = null; saveSeat(); showErr("joinErr", "That game has ended. Ask the caller for a new code."); renderPlay(); }
+  }
+}
+function renderPlay() {
+  $("joinBox").hidden = !!seat; $("seatBox").hidden = !(seat && ps);
+  if (!seat) {
+    const g = new URLSearchParams(location.search).get("g");
+    if (g && !$("joinCode").value) $("joinCode").value = g.toUpperCase().slice(0, 4);
+    return;
+  }
+  if (!ps) return;
+  const card = ps.you.card, marks = new Set(seat.marks); marks.add(12);
+  const wins = winningSquares(i => marks.has(i));
+  const html = card.map((q, i) => {
+    const cls = ["cell", marks.has(i) ? "marked" : "", wins.has(i) ? "win" : "", q === FREE ? "free" : ""].join(" ");
+    return q === FREE
+      ? `<div class="${cls}"><span>FREE</span></div>`
+      : `<button type="button" class="${cls}" data-i="${i}" aria-pressed="${marks.has(i)}"><span>${ansHTML(q)}</span></button>`;
+  }).join("");
+  if (html !== lastGrid) { $("grid").innerHTML = html; lastGrid = html; }
+  $("markCount").textContent = `${ps.you.name} · ${plural(marks.size - 1, "square")} marked`;
+
+  const place = ps.you.place, roundFull = ps.winners.length >= POINTS.length;
+  $("bingoBtn").disabled = !wins.size || place >= 0 || ps.final || roundFull;
+  $("bingoBtn").textContent = place >= 0 ? "Bingo scored" : "Call bingo";
+
+  const banner = $("playBanner");
+  banner.hidden = false; banner.className = "banner";
+  if (ps.final && ps.scores.length) { const c = champHTML(ps.scores); banner.innerHTML = `<strong>${c.label}</strong><span>${c.names} with ${plural(c.pts, "point")}.</span>`; }
+  else if (place >= 0) banner.innerHTML = `<strong>BINGO!</strong><span>You took ${PLACES[place]} place this round. +${POINTS[place]} points.</span>`;
+  else if (flash) { banner.className = "banner" + (flash.no ? " no" : ""); banner.innerHTML = `<strong>${safe(flash.strong)}</strong><span>${safe(flash.text)}</span>`; }
+  else banner.hidden = true;
+
+  const cur = ps.cur === null ? null : BANK[ps.cur];
+  $("nowBox").innerHTML = !cur
+    ? `<small>Round ${ps.round}</small><div class="now-a">Waiting for the caller to show the first problem.</div>`
+    : `<small>Round ${ps.round} · Problem ${ps.pos}</small>` +
+      `<div class="now-q">${cur.q}</div>` +
+      (ps.shown ? `<div class="now-a">Answer: <b>${esc(cur.a)}</b></div>` : "");
+  $("sRound").innerHTML = `${plural(ps.players, "player")}. ${roundHTML(ps)}`;
+  $("sBoard").innerHTML = boardHTML(ps.scores, ps.you.name);
+}
+$("joinBox").addEventListener("submit", async e => {
+  e.preventDefault();
+  const code = $("joinCode").value.trim().toUpperCase(), name = $("joinName").value.trim();
+  if (code.length !== 4) return showErr("joinErr", "The game code has 4 letters or numbers. It is on the board.");
+  if (!name) return showErr("joinErr", "Type your name to join.");
+  try {
+    const res = await Net.join(code, name);
+    if (res.state.total !== BANK.length) return showErr("joinErr", STALE);
+    seat = { code, pid: res.pid, name: res.state.you.name, joined: Date.now(), round: res.state.round, pos: res.state.pos, marks: [12] };
+    ps = res.state; flash = null; lastGrid = ""; saveSeat(); showErr("joinErr", ""); renderPlay();
+  } catch (err) { showErr("joinErr", err.message); }
+});
+$("grid").addEventListener("click", e => {
+  const b = e.target.closest("button.cell"); if (!b || !seat || !ps) return;
+  const i = +b.dataset.i;
+  if (seat.marks.includes(i)) return;
+  const note = (strong, text, no = true) => { flash = { no, strong, text }; saveSeat(); renderPlay(); };
+  if (ps.final) return;
+  if (ps.cur === null) return note("Hold on,", "the caller hasn't shown a problem yet.");
+  if (seat.picked === `${ps.round}-${ps.pos}`) return note("One pick only.", "You already picked a square for this problem.");
+  if (ps.shown) return note("Too late,", "the answer is already showing. Wait for the next problem.");
+  seat.picked = `${ps.round}-${ps.pos}`;
+  if (ps.you.card[i] !== ps.cur) return note("Sorry,", "that's the wrong square.");
+  seat.marks.push(i);
+  note("Correct!", "Square marked.", false);
+});
+$("bingoBtn").addEventListener("click", async () => {
+  if (!seat) return;
+  try {
+    const res = await Net.bingo(seat);
+    if (res.ok) { flash = null; await refreshPlayer(); }
+    else { flash = { no: true, strong: "Not yet", text: res.error }; renderPlay(); }
+  } catch (err) { flash = { no: true, strong: "Not yet", text: err.message }; renderPlay(); }
+});
+armTwice($("leaveBtn"), "Leave game", "Click again to leave", () => { const old = seat; seat = null; ps = null; saveSeat(); renderPlay(); if (old) Net.leave(old); });
+
+/* ---------- Caller ---------- */
+let hostGame = store.get(KEY("hostgame"));   // { code, key }
+let hs = null;
+const dropHost = () => { hostGame = null; hs = null; store.set(KEY("hostgame"), null); };
+async function refreshHost() {
+  if (!hostGame) return;
+  try {
+    const got = await Net.hostState(hostGame.code);
+    if (got.total !== BANK.length) {            // a game from before a site update: close it
+      await Net.host(hostGame.code, "end").catch(() => {});
+      dropHost(); renderHost();
+      showErr("hostErr", "Your last game was started before the site was updated, so it was closed. Start a new game and share the new code.");
+      return;
+    }
+    hs = got; renderHost();
+  }
+  catch (e) { if (e.status === 404 || e.status === 403) { dropHost(); renderHost(); } }
+}
+async function hostDo(what) {
+  if (!hostGame) return;
+  try {
+    const r = await Net.host(hostGame.code, what);
+    if (r.ended) dropHost(); else hs = r;
+    showErr("hostErr", "");
+  } catch (e) { showErr("hostErr", e.message); }
+  renderHost();
+}
+async function startGame() {
+  try {
+    hostGame = await Net.create();
+    store.set(KEY("hostgame"), hostGame); showErr("hostErr", "");
+    await refreshHost();
+  } catch (e) { showErr("hostErr", e.message); }
+}
+function renderHost() {
+  const live = !!(hostGame && hs);
+  $("joinStrip").hidden = !live; $("resetBtn").hidden = !live;
+  $("nextRoundBtn").disabled = !live;
+  if (!live) {
+    $("qTopic").textContent = "Ready"; $("qCount").textContent = `${BANK.length} problems in the deck`;
+    $("qText").textContent = "Start a game to get a join code for the class.";
+    $("qAnswer").innerHTML = "";
+    $("revealBtn").disabled = true; $("nextBtn").disabled = false; $("nextBtn").textContent = "Start a game";
+    $("roundLine").textContent = "No game running yet."; $("board").innerHTML = ""; $("crownBtn").disabled = true;
+    $("names").innerHTML = '<span class="chip pending">No one yet</span>'; $("called").innerHTML = '<span class="chip pending">Nothing called yet</span>';
+    return;
+  }
+  $("joinHost").textContent = location.host + BASE + "play"; $("hostCode").textContent = hs.code;
+  const started = hs.pos > 0, done = hs.pos >= hs.total, cur = started ? BANK[hs.cur] : null;
+  $("qTopic").textContent = cur ? cur.t : "Ready";
+  $("qCount").textContent = `Round ${hs.round} · ` + (started ? `Problem ${hs.pos} of ${hs.total}` : `${hs.total} problems in the deck`);
+  $("qText").innerHTML = `<span>${cur ? cur.q : "Everyone joined? Press the button to show the first problem."}</span>`;
+  $("qAnswer").innerHTML = !cur ? ""
+    : hs.shown ? `<small>Answer</small><b>${esc(cur.a)}</b>`
+    : "<i>Answer hidden. Players, find it on your card.</i>";
+  $("revealBtn").disabled = !cur;
+  $("revealBtn").textContent = hs.shown ? "Hide answer" : "Show answer";
+  $("nextBtn").disabled = done;
+  $("nextBtn").textContent = !started ? "Show first problem" : done ? "Deck finished" : "Next problem";
+  if (hs.final && hs.scores.length) {
+    const c = champHTML(hs.scores);
+    $("qTopic").textContent = "Final result";
+    $("qCount").textContent = `After ${plural(hs.round, "round")}`;
+    $("qText").innerHTML = `<div class="champ"><small>${c.label}</small><span>${c.names}</span></div>`;
+    $("qAnswer").innerHTML = `<small>Final score</small><b>${plural(c.pts, "point")}</b>`;
+    $("revealBtn").disabled = true; $("nextBtn").disabled = true;
+  }
+  $("roundLine").innerHTML = `Round ${hs.round}. ${roundHTML(hs)}`;
+  $("board").innerHTML = boardHTML(hs.scores, null);
+  $("crownBtn").disabled = !hs.scores.length;
+  $("crownBtn").textContent = hs.final ? "Back to the game" : "Crown the champion";
+  $("names").innerHTML = hs.names.length ? hs.names.map(n => `<span class="chip">${safe(n)}</span>`).join("") : '<span class="chip pending">No one yet</span>';
+  $("called").innerHTML = hs.called.length === 0
+    ? '<span class="chip pending">Nothing called yet</span>'
+    : hs.called.map((q, n) => {
+        const hidden = n === hs.called.length - 1 && !hs.shown;
+        return `<span class="chip ${hidden ? "pending" : ""}">${hidden ? "Current problem" : ansHTML(q)}</span>`;
+      }).reverse().join("");
+}
+$("nextBtn").addEventListener("click", () => { hostGame ? hostDo("next") : startGame(); });
+$("revealBtn").addEventListener("click", () => hostDo("reveal"));
+$("crownBtn").addEventListener("click", async () => { await hostDo("final"); window.scrollTo(0, 0); });
+armTwice($("nextRoundBtn"), "Start next round", "Click again: new cards for all", () => hostDo("round"));
+armTwice($("resetBtn"), "End this game", "Click again to end it", () => hostDo("end"));
+
+/* ---------- Views: /play and /caller are separate links ---------- */
+const pathParts = location.pathname.replace(/index\.html$/, "").replace(/\/+$/, "").split("/");
+const lastPart = pathParts[pathParts.length - 1];
+const VIEW = lastPart === "play" ? "play" : lastPart === "caller" ? "host" : "home";
+const BASE = (VIEW === "home" ? pathParts : pathParts.slice(0, -1)).join("/") + "/";
+$("homeLink").href = BASE;
+$("viewHome").hidden = VIEW !== "home";
+$("viewPlay").hidden = VIEW !== "play";
+$("viewHost").hidden = VIEW !== "host";
+document.title = VIEW === "host" ? "Algebra 2 Bingo caller" : VIEW === "play" ? "Algebra 2 Bingo card" : "Algebra 2 Bingo";
+$("goPlay").addEventListener("click", () => { location.href = BASE + "play/"; });
+$("goHost").addEventListener("click", () => { location.href = BASE + "caller/"; });
+if (VIEW === "play") { renderPlay(); refreshPlayer(); }
+if (VIEW === "host") { renderHost(); refreshHost(); }
+/* Keep every screen in step with the game */
+const sync = () => { if (document.hidden) return; if (VIEW === "play") refreshPlayer(); else if (VIEW === "host") refreshHost(); };
+setInterval(sync, 2000);
+Net.onChange = () => sync();
+document.addEventListener("visibilitychange", sync);
+</script>
 </body>
 </html>

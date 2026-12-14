@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Every unit leads to φ</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: graph paper, one column of numbered "stations", one per class unit.
+   A sticky bar at the top holds the two starting numbers. Single light theme by choice. */
+:root {
+  color-scheme: light;
+  --paper: #f6f8fc;
+  --grid: #dbe4f3;
+  --sheet: #ffffff;
+  --ink: #17233f;
+  --ink-soft: #55627f;
+  --line: #c5d0e6;
+  --accent: #2747d8;
+  --gold: #e0a100;
+  --gold-soft: #fff1c2;
+  --daub: #ff5d7a;
+  --font-display: "Bricolage Grotesque", "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Atkinson Hyperlegible", "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+  --radius: 14px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  font-family: var(--font-body); color: var(--ink); font-size: 17px; line-height: 1.5;
+  background-color: var(--paper);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+h1, h2, h3 { font-family: var(--font-display); text-wrap: balance; margin: 0; line-height: 1.1; }
+input, select, button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+sup { font-size: .6em; line-height: 0; position: relative; top: -.55em; vertical-align: baseline; margin-left: .04em; font-variant-numeric: normal; }
+.wrap { max-width: 900px; margin: 0 auto; padding: 0 21px; }
+
+header.top { padding: 40px 0 8px; }
+header.top h1 { font-size: clamp(40px, 6.5vw, 70px); font-weight: 800; letter-spacing: -0.02em; }
+header.top h1 span { position: relative; white-space: nowrap; z-index: 0; }
+header.top h1 span::before { content: ""; position: absolute; inset: -2px -16px; border-radius: 50%; background: var(--gold); opacity: .38; z-index: -1; transform: rotate(-3deg); }
+.lede { font-size: 20px; color: var(--ink-soft); max-width: 60ch; margin: 14px 0 0; }
+
+.bar { position: sticky; top: 0; z-index: 5; padding: 12px 0; }
+.bar-in { background: var(--ink); color: #fff; border-radius: var(--radius); padding: 14px 18px; display: flex; align-items: center; gap: 18px; flex-wrap: wrap; box-shadow: 0 6px 18px rgba(23, 35, 63, .25); }
+.bar label { display: flex; flex-direction: column; gap: 2px; font-size: 13px; color: #c9d3ee; }
+.bar input { width: 96px; border: 0; border-radius: 10px; padding: 6px 10px; background: #fff; color: var(--ink); font-family: var(--font-display); font-weight: 800; font-size: 24px; font-variant-numeric: tabular-nums; }
+.bar .result { margin-left: auto; text-align: right; }
+.bar .result small { display: block; font-size: 13px; color: #c9d3ee; }
+.bar .result b { font-family: var(--font-display); font-size: 30px; color: #ffd24d; font-variant-numeric: tabular-nums; }
+.bar .err { color: #ffb4c0; font-size: 14px; flex-basis: 100%; }
+
+main { display: flex; flex-direction: column; gap: 24px; padding: 12px 0 64px; }
+.station { background: var(--sheet); border: 2px solid var(--ink); border-radius: var(--radius); box-shadow: 0 6px 0 var(--ink); padding: 24px 26px; display: flex; flex-direction: column; gap: 14px; }
+.station-head { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.unit { background: var(--ink); color: #fff; border-radius: 999px; padding: 3px 14px; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.station h2 { font-size: 27px; font-weight: 800; }
+.station p { margin: 0; max-width: 66ch; }
+.station p.soft { color: var(--ink-soft); }
+.answer { background: var(--gold-soft); border-left: 6px solid var(--gold); border-radius: 8px; padding: 10px 14px; font-weight: 700; }
+.answer b { font-family: var(--font-display); font-size: 22px; font-variant-numeric: tabular-nums; }
+.math { font-family: var(--font-display); font-weight: 600; font-size: 21px; }
+.steps { display: flex; flex-direction: column; gap: 6px; padding: 12px 16px; background: var(--paper); border: 1.5px solid var(--line); border-radius: 10px; font-size: 18px; overflow-x: auto; }
+.steps div { white-space: nowrap; }
+.chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.chips span { border: 2px solid var(--ink); border-radius: 999px; padding: 3px 13px; font-family: var(--font-display); font-weight: 800; font-size: 19px; font-variant-numeric: tabular-nums; background: var(--sheet); }
+.chips span.you { background: var(--accent); color: #fff; border-color: var(--accent); }
+.ctrl { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 15px; color: var(--ink-soft); }
+.ctrl select, .ctrl input[type=number] { border: 2px solid var(--ink); border-radius: 10px; padding: 5px 10px; background: var(--sheet); color: var(--ink); font-weight: 700; }
+.ctrl input[type=range] { flex: 1 1 220px; accent-color: var(--accent); }
+.ctrl output { font-family: var(--font-display); font-weight: 800; font-size: 20px; color: var(--ink); min-width: 3ch; }
+.tablewrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; font-size: 16px; }
+th { text-align: left; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--ink-soft); padding: 6px 10px; border-bottom: 2px solid var(--ink); white-space: nowrap; }
+td { padding: 6px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+tr.hit td { background: var(--gold-soft); font-weight: 700; }
+svg { width: 100%; height: auto; display: block; }
+svg text { font-family: var(--font-body); fill: var(--ink-soft); font-size: 13px; }
+svg .lab { fill: var(--ink); font-weight: 700; font-size: 14px; }
+.two { display: grid; grid-template-columns: 1.618fr 1fr; gap: 21px; align-items: center; }
+footer { color: var(--ink-soft); font-size: 15px; padding-bottom: 48px; }
+@media (max-width: 720px) { .two { grid-template-columns: 1fr; } .bar .result { margin-left: 0; text-align: left; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <h1>Every unit leads to <span>φ</span></h1>
+    <p class="lede">Pick any two numbers, like your birthday month and day. Each unit from our Algebra 2 class takes them somewhere different, and every one ends at the golden ratio, φ ≈ 1.618.</p>
+  </header>
+</div>
+
+<div class="bar"><div class="wrap"><div class="bar-in">
+  <label for="numA">First number<input id="numA" type="number" min="1" max="999" step="1" value="12" inputmode="numeric"></label>
+  <label for="numB">Second number<input id="numB" type="number" min="1" max="999" step="1" value="14" inputmode="numeric"></label>
+  <div class="result"><small id="resLabel">Your ratio after 20 terms</small><b id="resRatio">1.618034</b></div>
+  <div class="err" id="err" hidden>Use whole numbers from 1 to 999.</div>
+</div></div></div>
+
+<div class="wrap">
+<main>
+
+  <section class="station">
+    <div class="station-head"><span class="unit">Start</span><h2>Your sequence</h2></div>
+    <p>Start with your two numbers. Every number after that is the sum of the two before it, the same rule as the Fibonacci sequence.</p>
+    <div class="chips" id="seqChips"></div>
+    <p>Now divide each number by the one before it.</p>
+    <div class="chips" id="ratioChips"></div>
+    <div class="answer" id="seqAnswer"></div>
+  </section>
+
+  <section class="station">
+    <div class="station-head"><span class="unit">Data cycle</span><h2>Line of best fit</h2></div>
+    <p>Plot each term against the next term, then fit a regression line like we did with the alligator data. The slope tells you how much bigger each term is than the last.</p>
+    <svg id="fitChart" viewBox="0 0 560 300" role="img" aria-label="Scatterplot of each term against the next term with a line of best fit"></svg>
+    <div class="answer" id="fitAnswer"></div>
+  </section>
+
+  <section class="station">
+    <div class="station-head"><span class="unit">Absolute value</span><h2>How close is close?</h2></div>
+    <p>The distance between your ratio and φ is |ratio − φ|. Choose how close you want to be, and find the first term that gets there.</p>
+    <div class="ctrl"><label for="tol">Get within</label>
+      <select id="tol"><option value="0.1">0.1</option><option value="0.01">0.01</option><option value="0.001" selected>0.001</option><option value="0.0001">0.0001</option><option value="0.000001">0.000001</option></select>
+    </div>
+    <div class="tablewrap"><table id="absTable"></table></div>
+    <div class="answer" id="absAnswer"></div>
+  </section>
+
+  <section class="station">
+    <div class="station-head"><span class="unit">Factoring</span><h2>Where φ comes from</h2></div>
+    <p>If every term is about r times the one before it, then the rule “next = this + previous” becomes r<sup>2</sup> = r + 1. Move everything to one side:</p>
+    <div class="math">x<sup>2</sup> − x − 1 = 0</div>
+    <p>To factor it we need two whole numbers that multiply to −1 and add to −1. The only pair that multiplies to −1 is 1 and −1, and they add to 0. It does not factor, which is why the answer needs a square root:</p>
+    <div class="math">φ = (1 + √5) / 2 ≈ 1.618034</div>
+    <div class="answer">Check: φ<sup>2</sup> = <b>2.618034</b> and φ + 1 = <b>2.618034</b>.</div>
+  </section>
+
+  <section class="station">
+    <div class="station-head"><span class="unit">Long division</span><h2>Fibonacci hides in the remainder</h2></div>
+    <p>Divide x<sup>n</sup> by x<sup>2</sup> − x − 1 with polynomial long division: divide, multiply, subtract, bring down.</p>
+    <div class="ctrl"><label for="divN">Power n</label><input id="divN" type="range" min="2" max="10" step="1" value="6"><output id="divNOut" for="divN">6</output></div>
+    <div class="tablewrap"><table id="divTable"></table></div>
+    <div class="answer" id="divAnswer"></div>
+    <p class="soft" id="divYou"></p>
+  </section>
+
+  <section class="station">
+    <div class="station-head"><span class="unit">Radicals</span><h2>Rationalize 1 / φ</h2></div>
+    <div class="steps">
+      <div>1 / φ = 2 / (1 + √5)</div>
+      <div>= 2(1 − √5) / [(1 + √5)(1 − √5)]</div>
+      <div>= 2(1 − √5) / (1 − 5)</div>
+      <div>= (√5 − 1) / 2 ≈ 0.618034</div>
+    </div>
+    <p>That is exactly φ − 1. Flipping φ only removes the 1 in front of the decimal.</p>
+    <p>The same √5 gives an exact formula for your own sequence, where ψ = (1 − √5) / 2:</p>
+    <div class="steps"><div id="exactFormula"></div></div>
+    <div class="ctrl"><label for="exactN">Try term</label><input id="exactN" type="number" min="1" max="30" step="1" value="10"></div>
+    <div class="answer" id="exactAnswer"></div>
+  </section>
+
+  <section class="station">
+    <div class="station-head"><span class="unit">Rational exponents</span><h2>Term two and a half</h2></div>
+    <p>The φ part of your formula works for any exponent, so you can ask for terms in between. A half exponent is a square root: φ<sup>5/2</sup> = √(φ<sup>5</sup>).</p>
+    <div class="ctrl"><label for="halfX">Term</label><input id="halfX" type="range" min="1" max="8" step="0.5" value="2.5"><output id="halfXOut" for="halfX">2.5</output></div>
+    <svg id="curveChart" viewBox="0 0 560 280" role="img" aria-label="Curve through the terms of your sequence"></svg>
+    <div class="answer" id="halfAnswer"></div>
+  </section>
+
+  <section class="station">
+    <div class="station-head"><span class="unit">Complex numbers</span><h2>Your golden spiral</h2></div>
+    <p>Turn your two numbers into one complex number, then keep multiplying by φ·i. Multiplying by i turns the point a quarter turn, and φ pushes it farther out. The powers of i repeat every four steps: i, −1, −i, 1.</p>
+    <div class="two">
+      <svg id="spiralChart" viewBox="0 0 400 400" role="img" aria-label="Golden spiral on the complex plane starting from your number"></svg>
+      <div class="tablewrap"><table id="spiralTable"></table></div>
+    </div>
+    <div class="answer" id="spiralAnswer"></div>
+  </section>
+
+</main>
+<footer>Made for Ms. Yan's Algebra 2 class. Every chart and number on this page is calculated from the two numbers at the top.</footer>
+</div>
+
+<script>
+const PHI = (1 + Math.sqrt(5)) / 2, PSI = (1 - Math.sqrt(5)) / 2, R5 = Math.sqrt(5);
+const $ = id => document.getElementById(id);
+const M = "−";                                             // real minus sign
+const num = n => Number.isInteger(n) ? n.toLocaleString("en-US") : n.toLocaleString("en-US", { maximumFractionDigits: 3 });
+const fix = (x, d) => x.toFixed(d).replace("-", M);
+const gcd = (a, b) => { a = Math.abs(a); b = Math.abs(b); while (b) [a, b] = [b, a % b]; return a; };
+const FIB = [0, 1]; for (let i = 2; i < 40; i++) FIB.push(FIB[i - 1] + FIB[i - 2]);
+
+/* Terms S[1], S[2], ... of the sequence that starts a, b */
+function sequence(a, b, count) {
+  const S = [b - a, a, b];                                      // S[0] is the term "before" the first
+  for (let i = 3; i <= count; i++) S.push(S[i - 1] + S[i - 2]);
+  return S;
+}
+/* Exact formula: term n = A·φ^n + B·ψ^n, with A = (p + q√5)/10 and B = (p − q√5)/10 */
+function exactParts(a, b) {
+  const p = 5 * (b - a), q = 3 * a - b, g = gcd(gcd(p, q), 10) || 1;
+  return { p, q, pr: p / g, qr: q / g, d: 10 / g, A: (p + q * R5) / 10, B: (p - q * R5) / 10 };
+}
+function radText(p, q, d) {                                     // (p + q√5) / d as text
+  const root = q === 0 ? "" : (Math.abs(q) === 1 ? "" : Math.abs(q)) + "√5";
+  let top = p === 0 ? (q < 0 ? M : "") + root
+          : q === 0 ? String(p).replace("-", M)
+          : String(p).replace("-", M) + (q < 0 ? ` ${M} ` : " + ") + root;
+  if (d === 1) return p !== 0 && q !== 0 ? `(${top})` : top;
+  return (p !== 0 && q !== 0 ? `(${top})` : top) + " / " + d;
+}
+/* Least-squares line through points [x, y] */
+function regress(pts) {
+  const n = pts.length, mx = pts.reduce((s, p) => s + p[0], 0) / n, my = pts.reduce((s, p) => s + p[1], 0) / n;
+  let sxy = 0, sxx = 0;
+  pts.forEach(([x, y]) => { sxy += (x - mx) * (y - my); sxx += (x - mx) ** 2; });
+  const m = sxy / sxx;
+  return { m, c: my - m * mx };
+}
+/* x^n ÷ (x² − x − 1): returns each step, the quotient and the remainder */
+function divide(n) {
+  const rem = Array(n + 1).fill(0); rem[n] = 1;
+  const quo = Array(Math.max(n - 1, 1)).fill(0), steps = [];
+  for (let k = n; k >= 2; k--) {
+    const c = rem[k]; if (c === 0) continue;
+    quo[k - 2] = c;
+    const before = rem.slice();
+    rem[k] -= c; rem[k - 1] += c; rem[k - 2] += c;              // subtract c·x^(k−2)·(x² − x − 1)
+    steps.push({ lead: [k, c], term: [k - 2, c], product: [[k, c], [k - 1, -c], [k - 2, -c]], after: rem.slice(), before });
+  }
+  return { steps, quo, rem };
+}
+const mono = (k, c, first) => {
+  const sign = c < 0 ? (first ? M : ` ${M} `) : (first ? "" : " + ");
+  const a = Math.abs(c), coef = k > 0 && a === 1 ? "" : num(a);
+  return sign + coef + (k === 0 ? "" : k === 1 ? "x" : `x<sup>${k}</sup>`);
+};
+function poly(coeffs) {                                         // coeffs[k] is the coefficient of x^k
+  let out = "";
+  for (let k = coeffs.length - 1; k >= 0; k--) if (coeffs[k] !== 0) out += mono(k, coeffs[k], out === "");
+  return out || "0";
+}
+const polyPairs = pairs => pairs.reduce((s, [k, c]) => s + (c === 0 ? "" : mono(k, c, s === "")), "");
+
+let state = { a: 12, b: 14 };
+
+function render() {
+  const { a, b } = state, S = sequence(a, b, 45), ex = exactParts(a, b);
+  const ratio = n => S[n + 1] / S[n];
+
+  /* headline */
+  $("resRatio").textContent = fix(ratio(20), 6);
+
+  /* 1. sequence */
+  $("seqChips").innerHTML = S.slice(1, 13).map((v, i) => `<span class="${i < 2 ? "you" : ""}">${num(v)}</span>`).join("");
+  $("ratioChips").innerHTML = Array.from({ length: 11 }, (_, i) => `<span>${fix(ratio(i + 1), 4)}</span>`).join("");
+  $("seqAnswer").innerHTML = `Starting from ${num(a)} and ${num(b)}, the ratios settle at <b>${fix(ratio(25), 6)}</b>. The golden ratio is <b>1.618034</b>.`;
+
+  /* 2. line of best fit */
+  const pts = Array.from({ length: 9 }, (_, i) => [S[i + 1], S[i + 2]]), fit = regress(pts);
+  const W = 560, H = 300, L = 62, R = 18, T = 18, B = 44;
+  const xmax = pts[8][0] * 1.06, ymax = pts[8][1] * 1.08;
+  const X = v => L + v / xmax * (W - L - R), Y = v => H - B - v / ymax * (H - T - B);
+  const yLine = v => Math.max(0, fit.m * v + fit.c);
+  $("fitChart").innerHTML =
+    `<line x1="${L}" y1="${H - B}" x2="${W - R}" y2="${H - B}" stroke="#c5d0e6" stroke-width="1.5"/><line x1="${L}" y1="${T}" x2="${L}" y2="${H - B}" stroke="#c5d0e6" stroke-width="1.5"/>` +
+    `<line x1="${X(0)}" y1="${Y(yLine(0))}" x2="${X(xmax)}" y2="${Y(Math.min(ymax, fit.m * xmax + fit.c))}" stroke="#e0a100" stroke-width="3" stroke-linecap="round"/>` +
+    pts.map(([x, y]) => `<circle cx="${X(x)}" cy="${Y(y)}" r="5.5" fill="#2747d8" stroke="#fff" stroke-width="2"/>`).join("") +
+    `<text x="${W - R}" y="${H - 12}" text-anchor="end">a term (up to ${num(pts[8][0])})</text>` +
+    `<text x="${L - 8}" y="${T + 6}" text-anchor="end">${num(pts[8][1])}</text><text x="${L - 8}" y="${H - B + 4}" text-anchor="end">0</text>` +
+    `<text x="${L + 10}" y="${T + 6}">the next term</text>` +
+    `<text class="lab" x="${X(pts[8][0]) - 12}" y="${Y(pts[8][1]) + 34}" text-anchor="end">slope ≈ ${fix(fit.m, 3)}</text>`;
+  $("fitAnswer").innerHTML = `Slope of your line of best fit: <b>${fix(fit.m, 4)}</b>. Each term is about φ times the one before it.`;
+
+  /* 3. absolute value */
+  const tol = +$("tol").value;
+  let hit = 1; while (hit < 40 && Math.abs(ratio(hit) - PHI) >= tol) hit++;
+  const rows = []; for (let n = 1; n <= Math.max(8, hit); n++) rows.push(n);
+  const shown = rows.length > 10 ? rows.slice(0, 5).concat(rows.slice(-4)) : rows;
+  const dec = Math.max(4, Math.round(-Math.log10(tol)) + 2);
+  $("absTable").innerHTML = `<tr><th>Divide</th><th>Ratio</th><th>|ratio ${M} φ|</th></tr>` + shown.map((n, i) =>
+    (rows.length > 10 && i === 5 ? `<tr><td colspan="3">…</td></tr>` : "") +
+    `<tr class="${n === hit ? "hit" : ""}"><td>term ${n + 1} ÷ term ${n}</td><td>${fix(ratio(n), dec)}</td><td>${fix(Math.abs(ratio(n) - PHI), dec)}</td></tr>`).join("");
+  $("absAnswer").innerHTML = `|ratio ${M} φ| &lt; ${tol} means <b>${fix(PHI - tol, dec - 1)} &lt; ratio &lt; ${fix(PHI + tol, dec - 1)}</b>. Your sequence first gets there at term ${hit + 1} ÷ term ${hit}.`;
+
+  /* 5. long division */
+  const n = +$("divN").value, dv = divide(n);
+  $("divNOut").textContent = n;
+  $("divTable").innerHTML = `<tr><th>Divide</th><th>Multiply</th><th>Subtract, bring down</th></tr>` + dv.steps.map(st =>
+    `<tr><td>${polyPairs([st.lead])} ÷ x<sup>2</sup> = ${polyPairs([st.term])}</td><td>${polyPairs(st.product)}</td><td>${poly(st.after)}</td></tr>`).join("");
+  $("divAnswer").innerHTML = `Quotient: ${poly(dv.quo)}<br>Remainder: <b>${poly(dv.rem.slice(0, 2))}</b>. Its numbers, ${FIB[n]} and ${FIB[n - 1]}, are Fibonacci numbers.`;
+  $("divYou").innerHTML = `Now use your numbers: put ${num(b)} in for x and multiply the last number by ${num(a)}. ` +
+    `${FIB[n]} × ${num(b)} + ${FIB[n - 1]} × ${num(a)} = ${num(FIB[n] * b + FIB[n - 1] * a)}, which is term ${n + 1} of your sequence.`;
+
+  /* 6. radicals */
+  const boxed = t => t.includes(" / ") ? `[${t}]` : t;
+  $("exactFormula").innerHTML = `term n = ${boxed(radText(ex.pr, ex.qr, ex.d))} · φ<sup>n</sup> + ${boxed(radText(ex.pr, -ex.qr, ex.d))} · ψ<sup>n</sup>`;
+  const en = Math.min(30, Math.max(1, Math.round(+$("exactN").value) || 1));
+  const viaFormula = ex.A * PHI ** en + ex.B * PSI ** en;
+  $("exactAnswer").innerHTML = `Term ${en} from the formula: <b>${fix(viaFormula, 4)}</b>. Term ${en} by adding: <b>${num(S[en])}</b>. The square roots cancel and leave a whole number.`;
+
+  /* 7. rational exponents */
+  const hx = +$("halfX").value, curve = x => ex.A * PHI ** x;
+  $("halfXOut").textContent = hx;
+  const W2 = 560, H2 = 280, L2 = 62, R2 = 18, T2 = 18, B2 = 40, ymax2 = S[8] * 1.1;
+  const X2 = v => L2 + (v - 1) / 7 * (W2 - L2 - R2), Y2 = v => H2 - B2 - v / ymax2 * (H2 - T2 - B2);
+  let path = ""; for (let x = 1; x <= 8.001; x += 0.1) path += (path ? "L" : "M") + X2(x).toFixed(1) + " " + Y2(curve(x)).toFixed(1);
+  $("curveChart").innerHTML =
+    `<line x1="${L2}" y1="${H2 - B2}" x2="${W2 - R2}" y2="${H2 - B2}" stroke="#c5d0e6" stroke-width="1.5"/>` +
+    `<path d="${path}" fill="none" stroke="#e0a100" stroke-width="3"/>` +
+    Array.from({ length: 8 }, (_, i) => `<circle cx="${X2(i + 1)}" cy="${Y2(S[i + 1])}" r="5" fill="#2747d8" stroke="#fff" stroke-width="2"/><text x="${X2(i + 1)}" y="${H2 - B2 + 20}" text-anchor="middle">${i + 1}</text>`).join("") +
+    `<line x1="${X2(hx)}" y1="${Y2(curve(hx))}" x2="${X2(hx)}" y2="${H2 - B2}" stroke="#ff5d7a" stroke-width="2" stroke-dasharray="4 4"/>` +
+    `<circle cx="${X2(hx)}" cy="${Y2(curve(hx))}" r="7" fill="#ff5d7a" stroke="#17233f" stroke-width="2"/>` +
+    `<text x="${L2 - 8}" y="${Y2(S[8]) + 4}" text-anchor="end">${num(S[8])}</text><text x="${W2 - R2}" y="${H2 - 4}" text-anchor="end">term number</text>`;
+  const whole = Number.isInteger(hx), k = hx * 2;
+  $("halfAnswer").innerHTML = whole
+    ? `Term ${hx} on the curve: <b>${fix(curve(hx), 3)}</b>. The real term ${hx} is <b>${num(S[hx])}</b>. The small gap is the ψ part of the formula, and it shrinks as the terms go on.`
+    : `Term ${hx} uses φ<sup>${k}/2</sup> = √(φ<sup>${k}</sup>) ≈ ${fix(PHI ** hx, 4)}. Your in-between term is about <b>${fix(curve(hx), 3)}</b>, between ${num(S[Math.floor(hx)])} and ${num(S[Math.ceil(hx)])}.`;
+
+  /* 8. complex spiral: z(t) = (a + bi)·(φ·i)^t */
+  const z = t => { const r = PHI ** t, th = Math.PI / 2 * t, c = Math.cos(th), s = Math.sin(th); return [r * (a * c - b * s), r * (a * s + b * c)]; };
+  const reach = Math.hypot(a, b) * PHI ** 3 * 1.12, C = 200, sc = 180 / reach;
+  const PX = ([x, y]) => [C + x * sc, C - y * sc];
+  let sp = ""; for (let t = -14; t <= 3.001; t += 0.04) { const [x, y] = PX(z(t)); sp += (sp ? "L" : "M") + x.toFixed(1) + " " + y.toFixed(1); }
+  const names = ["z₀", "z₁", "z₂", "z₃"];
+  $("spiralChart").innerHTML =
+    `<line x1="10" y1="${C}" x2="390" y2="${C}" stroke="#c5d0e6" stroke-width="1.5"/><line x1="${C}" y1="10" x2="${C}" y2="390" stroke="#c5d0e6" stroke-width="1.5"/>` +
+    `<text x="388" y="${C - 6}" text-anchor="end">real</text><text x="${C + 6}" y="20">imaginary</text>` +
+    `<path d="${sp}" fill="none" stroke="#e0a100" stroke-width="3" stroke-linecap="round"/>` +
+    names.map((nm, i) => { const [x, y] = PX(z(i)); return `<circle cx="${x}" cy="${y}" r="6" fill="${i === 0 ? "#2747d8" : "#ff5d7a"}" stroke="#17233f" stroke-width="2"/><text class="lab" x="${x + (x > C ? -10 : 10)}" y="${y + (y > C ? -10 : 18)}" text-anchor="${x > C ? "end" : "start"}">${nm}</text>`; }).join("");
+  const iPow = ["1", "i", M + "1", M + "i", "1"];
+  const cx = ([x, y]) => `${fix(x, 2)} ${y < 0 ? M : "+"} ${fix(Math.abs(y), 2)}i`;
+  $("spiralTable").innerHTML = `<tr><th>Step</th><th>i<sup>n</sup></th><th>Point</th></tr>` +
+    [0, 1, 2, 3, 4].map(i => `<tr class="${i === 4 ? "hit" : ""}"><td>z${"₀₁₂₃₄"[i]}</td><td>${iPow[i]}</td><td>${cx(z(i))}</td></tr>`).join("");
+  $("spiralAnswer").innerHTML = `You started at ${num(a)} + ${num(b)}i. After four steps you are back on the same line from the origin, <b>φ<sup>4</sup> ≈ ${fix(PHI ** 4, 3)}</b> times farther out.`;
+}
+
+function readInputs() {
+  const a = +$("numA").value, b = +$("numB").value;
+  const ok = [a, b].every(v => Number.isInteger(v) && v >= 1 && v <= 999);
+  $("err").hidden = ok;
+  if (ok) { state = { a, b }; render(); }
+}
+["numA", "numB"].forEach(id => $(id).addEventListener("input", readInputs));
+["tol", "divN", "exactN", "halfX"].forEach(id => $(id).addEventListener("input", render));
+render();
+</script>
+</body>
+</html>
