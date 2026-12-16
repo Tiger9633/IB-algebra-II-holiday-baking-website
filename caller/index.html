@@ -821,9 +821,8 @@ function renderHost() {
     $("names").innerHTML = '<span class="chip pending">No one yet</span>'; $("called").innerHTML = '<span class="chip pending">Nothing called yet</span>';
     return;
   }
-  $("joinHost").textContent = "tinyurl.com/yanholidaymath";
-  $("joinHost").href = "https://tinyurl.com/yanholidaymath";
-  $("hostCode").textContent = hs.code;
+  $("joinHost").textContent = "tinyurl.com/yanholidaymath"; $("hostCode").textContent = hs.code;
+  const started = hs.pos > 0, done = hs.pos >= hs.total, cur = started ? BANK[hs.cur] : null;
   $("qTopic").textContent = cur ? cur.t : "Ready";
   $("qCount").textContent = `Round ${hs.round} · ` + (started ? `Problem ${hs.pos} of ${hs.total}` : `${hs.total} problems in the deck`);
   $("qText").innerHTML = `<span>${cur ? cur.q : "Everyone joined? Press the button to show the first problem."}</span>`;
