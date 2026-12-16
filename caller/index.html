@@ -511,6 +511,7 @@ function watchGame(code) {
   watch.first = new Promise((res, rej) => {
     watch.off = onSnapshot(gameRef(code), snap => {
       watch.g = snap.exists() ? snap.data() : null;
+      if (host.code === code) host.g = watch.g;
       res(); onChange();
     }, err => { console.error(err); rej(offline()); });
   });
@@ -584,7 +585,10 @@ async function hostAttach(code) {
       hostWrite(g => { if (g.results && g.results[p.id] && g.results[p.id].id === p.claim.id) return false; checkClaim(g, p); });
     });
     onChange();
-  }, err => console.error(err));
+  }, err => {
+    console.error(err);
+    if (host.code === code) showErr("hostErr", "Couldn't update the players list. Check your connection or Firebase permissions.");
+  });
 }
 
 const Net = {
@@ -822,6 +826,7 @@ function renderHost() {
     return;
   }
   $("joinHost").textContent = "tinyurl.com/yanholidaymath"; $("hostCode").textContent = hs.code;
+  $("playerCount").textContent = `${plural(hs.players, "player")} joined`;
   const started = hs.pos > 0, done = hs.pos >= hs.total, cur = started ? BANK[hs.cur] : null;
   $("qTopic").textContent = cur ? cur.t : "Ready";
   $("qCount").textContent = `Round ${hs.round} · ` + (started ? `Problem ${hs.pos} of ${hs.total}` : `${hs.total} problems in the deck`);
@@ -876,7 +881,14 @@ if (VIEW === "host") { renderHost(); refreshHost(); }
 /* Keep every screen in step with the game */
 const sync = () => { if (document.hidden) return; if (VIEW === "play") refreshPlayer(); else if (VIEW === "host") refreshHost(); };
 setInterval(sync, 2000);
-Net.onChange = () => sync();
+Net.onChange = () => {
+  if (document.hidden) return;
+  if (VIEW === "host") {
+    if (hostGame && host.g) { hs = viewOf(host.g, null, true); renderHost(); }
+    return;
+  }
+  if (VIEW === "play") refreshPlayer();
+};
 document.addEventListener("visibilitychange", sync);
 </script>
 </body>
